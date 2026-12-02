@@ -75,3 +75,22 @@ mvn -pl demo-order-service spring-boot:run
 - **服务注册上了，但 `/order/info` 报 500**：确认两个服务在同一命名空间、同一 Group；`@FeignClient(name = ...)` 的名字必须和服务名完全一致
 - **`welcome` 一直是默认值**：检查 Data ID 是否拼错、profile 是否为 `dev`、配置是否已发布
 - **8083 实例起来了但请求不交替**：Feign 有本地缓存，等几秒再试；或确认两个实例都显示在 Nacos 的服务详情里
+
+## 六、Feign 单元测试
+
+`demo-order-service/src/test/java/com/demo/order/feign/UserFeignClientTest.java` 是一个**不依赖 Spring 和 Nacos** 的单元测试：用 JDK 自带的 `HttpServer` 起一个假服务，再用 `Feign.builder()` 把 `UserFeignClient` 接口变成代理对象去调它。
+
+```powershell
+cd C:\Users\a\Desktop\microservice-learning\demo
+mvn -pl demo-order-service test
+```
+
+也可以直接在 IDEA 里点测试类左侧的绿色箭头运行。
+
+它验证了两件事：
+
+1. 接口上的 `@GetMapping("/user/info")` 会被 `SpringMvcContract` 解析成真实的请求路径，返回的 JSON 能正确反序列化成 `Map`
+2. 服务端返回 404 时，Feign 抛 `FeignException` 并带上状态码
+
+注意：这个测试**不覆盖**负载均衡和服务发现——`Feign.builder()` 直接指定了 `http://127.0.0.1:端口`，没有经过 Nacos。那部分要靠上面的验证清单第 3、5 条。
+
