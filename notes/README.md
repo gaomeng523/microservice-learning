@@ -1,0 +1,18 @@
+# 笔记索引
+
+| 主题 | 文件 | 状态 |
+|---|---|---|
+| 微服务基础概念 | `basics.md` | 待写 |
+| Nacos 注册与配置中心 | `nacos.md` | 待写 |
+| Spring Cloud Gateway | `gateway.md` | 待写 |
+| OpenFeign 服务间调用 | `openfeign.md` | 待写 |
+| Redis 与分布式锁 | `redis.md` | 待写 |
+| 两级缓存（Caffeine + Redis） | `cache.md` | 待写 |
+| RabbitMQ 异步解耦 | `rabbitmq.md` | 待写 |
+
+写笔记时的结构建议：
+
+1. 这个组件解决什么问题（先讲问题，再讲方案）
+2. 核心概念与关键配置项
+3. 在本项目中的对应位置
+4. 自己踩过的坑
