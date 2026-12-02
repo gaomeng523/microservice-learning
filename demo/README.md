@@ -1,16 +1,77 @@
-# demo
+# demo — Nacos 学习验证工程
 
-这里放自己手搭的最小可运行骨架（不复制参考项目源码）。
+两个服务，专门用来验证注册中心、配置中心、服务发现与负载均衡是否跑通。
 
-计划包含：
+| 服务 | 端口 | 作用 |
+|---|---|---|
+| `demo-user-service` | 8081 | 注册到 Nacos；`/user/info` 返回自己的端口和一条来自 Nacos 的配置 |
+| `demo-order-service` | 8082 | 注册到 Nacos；通过 Feign + 服务名调用用户服务 |
 
-- `demo-parent`：父 pom，统一依赖版本
-- `demo-gateway`：Spring Cloud Gateway，端口 8080
-- `demo-order-service`：一个业务服务，端口 8081
+技术栈：Spring Boot 3.3.3 + Spring Cloud 2023.0.3 + Spring Cloud Alibaba 2023.0.1.2，JDK 17。
 
-做到以下 4 条即算完成：
+## 一、启动前准备
 
-1. 网关与服务都注册进 Nacos
-2. 通过网关地址访问到服务接口
-3. 在 Nacos 改配置，服务不重启即可读到新值
-4. 服务间用 `@FeignClient` + 服务名调通
+1）启动 Nacos（单机模式）
+
+```powershell
+cd C:\nacos\nacos\bin
+.\startup.cmd -m standalone
+```
+
+2）在 Nacos 控制台新建配置
+
+- 地址：http://localhost:8848/nacos ，默认账号 `nacos / nacos`
+- Data ID：`demo-user-service-dev.yaml`
+- Group：`DEFAULT_GROUP`
+- 格式：`YAML`
+- 内容：
+
+```yaml
+demo:
+  welcome: 这条配置来自 Nacos
+```
+
+Data ID 的命名规则是 `${spring.application.name}-${profile}.${file-extension}`，本工程的 profile 默认是 `dev`。
+
+## 二、启动两个服务
+
+方式一：IDEA 打开 `demo/pom.xml`，分别运行 `UserServiceApplication` 和 `OrderServiceApplication`。
+
+方式二：命令行（Maven 在 IDEA 内部，若 PATH 里没有 mvn 就用方式一）
+
+```powershell
+cd C:\Users\a\Desktop\microservice-learning\demo
+mvn -pl demo-user-service spring-boot:run
+```
+
+```powershell
+mvn -pl demo-order-service spring-boot:run
+```
+
+## 三、验证清单
+
+| # | 操作 | 预期结果 |
+|---|---|---|
+| 1 | 打开 Nacos → 服务管理 → 服务列表 | 出现 `demo-user-service`、`demo-order-service` 两个服务，各有 1 个实例 |
+| 2 | 访问 http://localhost:8081/user/info | `port` 为 8081，`welcome` 是 Nacos 里配的值 |
+| 3 | 访问 http://localhost:8082/order/info | `user` 字段里能看到用户服务返回的内容，说明 Feign 按服务名调通了 |
+| 4 | 在 Nacos 改 `demo.welcome` 并发布，再刷新第 2 步 | **不重启**也能看到新值，说明 `@RefreshScope` 生效 |
+| 5 | 再起一个用户服务实例：`$env:SERVER_PORT=8083` 后重新启动 | Nacos 里该服务变成 2 个实例；连续刷新第 3 步，`user.port` 在 8081 / 8083 之间交替，说明负载均衡生效 |
+
+## 四、可覆盖的参数
+
+`bootstrap.yml` 里的值都支持用环境变量覆盖，方便换环境：
+
+| 变量 | 默认值 |
+|---|---|
+| `NACOS_ADDR` | `127.0.0.1:8848` |
+| `NACOS_USERNAME` / `NACOS_PASSWORD` | `nacos` / `nacos` |
+| `RUN_ENV` | `dev` |
+| `SERVER_PORT` | 8081 / 8082 |
+
+## 五、常见问题
+
+- **启动就报连接 Nacos 失败**：确认 Nacos 已启动，且 8848、9848 端口都通；账号密码与 Nacos 一致
+- **服务注册上了，但 `/order/info` 报 500**：确认两个服务在同一命名空间、同一 Group；`@FeignClient(name = ...)` 的名字必须和服务名完全一致
+- **`welcome` 一直是默认值**：检查 Data ID 是否拼错、profile 是否为 `dev`、配置是否已发布
+- **8083 实例起来了但请求不交替**：Feign 有本地缓存，等几秒再试；或确认两个实例都显示在 Nacos 的服务详情里
