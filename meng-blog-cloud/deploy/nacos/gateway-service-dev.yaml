@@ -1,0 +1,19 @@
+# 需要发布到 Nacos 的网关配置
+# Data ID: gateway-service-dev.yaml
+# Group:   DEFAULT_GROUP
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: user-info-service
+          uri: lb://user-info-service
+          predicates:
+            - Path=/user/**
+
+        - id: blog-info-service
+          uri: lb://blog-info-service
+          predicates:
+            - Path=/blog/**

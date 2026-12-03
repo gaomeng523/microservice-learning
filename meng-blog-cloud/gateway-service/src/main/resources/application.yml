@@ -1,0 +1,6 @@
+# 路由规则托管在 Nacos：Data ID = meng-blog-gateway-dev.yaml，Group = DEFAULT_GROUP
+# 本地只保留日志级别，改路由去 Nacos 改，不用重启
+logging:
+  level:
+    com.meng.blog: info
+    org.springframework.cloud.gateway: info

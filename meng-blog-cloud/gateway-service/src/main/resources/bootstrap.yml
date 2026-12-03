@@ -1,0 +1,26 @@
+server:
+  port: ${SERVER_PORT:18080}
+
+spring:
+  application:
+    name: gateway-service
+  profiles:
+    active: ${RUN_ENV:dev}
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
+      config:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
+        file-extension: yaml
+        refresh-enabled: true
+
+# 与用户服务签发令牌用的密钥必须一致
+blog:
+  jwt:
+    secret: ${BLOG_JWT_SECRET:dVnsmy+SIX6pNptQdeclDSJ26EMSPEIhvZYKBTTug4k=}
+    expiration: ${BLOG_JWT_EXPIRATION:86400000}

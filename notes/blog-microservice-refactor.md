@@ -102,3 +102,31 @@ GET  /user/getAuthorInfo?blogId=2
 - 一个请求要跨 2~3 个进程，排查问题必须能画出链路
 - 数据库拆开后，原来一句 join 变成一次远程调用，还要处理「博客存在但作者被删」
 - 需要额外的注册中心、配置中心，本地开发至少多起 1 个 Nacos
+
+## 8. 本地怎么跑起来
+
+前置：MySQL 5.7+、Nacos 单机（8848）。
+
+```powershell
+# 1. 建库（两个独立库）
+mysql -uroot -p --default-character-set=utf8mb4 --execute="source sql/init-user.sql"
+mysql -uroot -p --default-character-set=utf8mb4 --execute="source sql/init-blog.sql"
+
+# 2. 发布网关路由到 Nacos（Data ID: gateway-service-dev.yaml，Group: DEFAULT_GROUP）
+#    内容照抄 deploy/nacos/gateway-service-dev.yaml
+
+# 3. 打包
+mvn -o -DskipTests clean package
+
+# 4. 数据库密码走环境变量，仓库里不存明文
+$env:DB_PASSWORD='你的密码'
+java -jar user-info/user-info-service/target/user-info-service-1.0.0.jar
+java -jar blog-info/blog-info-service/target/blog-info-service-1.0.0.jar
+java -jar gateway-service/target/gateway-service-1.0.0.jar
+```
+
+登录账号：`zhangsan` / `123456`、`lisi` / `123456`。
+
+验收：`python ../meng-blog/scripts/api_test.py`（27 项断言，BASE 指向 18080）。
+
+`deploy/nacos/gateway-service-dev.yaml` 是 Nacos 配置的仓库副本：它不会被程序读取，但必须和 Nacos 里的内容保持一致，否则换机器重建环境时路由会丢。

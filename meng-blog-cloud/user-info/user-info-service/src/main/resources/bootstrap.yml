@@ -1,0 +1,26 @@
+server:
+  port: ${SERVER_PORT:18081}
+
+spring:
+  application:
+    name: user-info-service
+  profiles:
+    active: ${RUN_ENV:dev}
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
+      config:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
+        file-extension: yaml
+        refresh-enabled: true
+
+# JWT：用户服务负责签发，网关负责校验，两边密钥必须一致
+blog:
+  jwt:
+    secret: ${BLOG_JWT_SECRET:dVnsmy+SIX6pNptQdeclDSJ26EMSPEIhvZYKBTTug4k=}
+    expiration: ${BLOG_JWT_EXPIRATION:86400000}
