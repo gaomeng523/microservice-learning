@@ -116,7 +116,84 @@ filter.filter(exchange("/api/user/info"), chain).block();
 - `spring-boot-starter-test` 不含 `reactor-test`，想用 `StepVerifier` 要单独加依赖
 - 单测里断言「日志有没有打印」比断言返回值更能证明过滤器真的执行了
 
-## 9. 对照 bite-framework-java
+## 9. 路由托管到 Nacos：改路由不重启
+
+路由从本地 `application.yml` 搬到 Nacos 后，改路由不用重新打包、不用重启。
+
+配置放哪：
+
+| 位置 | 内容 | 原因 |
+|---|---|---|
+| `bootstrap.yml` | `spring.application.name`、`profiles.active`、Nacos 地址 | 不连上 Nacos 什么都拉不到 |
+| Nacos `demo-gateway-dev.yaml` | 整个 `spring.cloud.gateway` 块 | 可动态刷新 |
+| 本地 `application.yml` | 只剩日志级别 | 减轻本地与远端配置的混淆 |
+
+Data ID 规则：`${spring.application.name}-${spring.profiles.active}.${file-extension}`，本例是 `demo-gateway-dev.yaml`，Group `DEFAULT_GROUP`。
+
+```yaml
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: demo-user-service
+          uri: lb://demo-user-service
+          predicates:
+            - Path=/user/**
+          filters:
+            - AddRequestHeader=X-Gateway, demo-gateway
+
+        - id: demo-order-service
+          uri: lb://demo-order-service
+          predicates:
+            - Path=/order/**
+          filters:
+            - AddRequestHeader=X-Gateway, demo-gateway
+```
+
+生效链路：
+
+```
+Nacos 发布配置
+  → 长连接 ConfigChangeNotify
+  → NacosContextRefresher
+  → EnvironmentChangeEvent
+  → ConfigurationPropertiesRebinder 重新绑定 GatewayProperties
+  → RouteRefreshListener 发出 RefreshRoutesEvent
+  → PropertiesRouteDefinitionLocator 重建路由表
+```
+
+要点：`GatewayProperties` 是 `@ConfigurationProperties`，`spring-cloud-starter-alibaba-nacos-config` 的刷新已经能触发这条链，所以**不需要给路由加 `@RefreshScope`**，也不需要重启。
+
+实测（网关 PID 27156 全程未变）：
+
+| 操作 | 结果 |
+|---|---|
+| 启动（路由全部来自 Nacos） | `/user/info` 200、`/order/info` 200 |
+| 发布新增 `/api/**` + `StripPrefix=1` | 2 秒内 `/api/user/info` 从 404 变 200 |
+| 删掉该路由再发布 | 3 秒内 `/api/user/info` 回到 404 |
+
+网关日志中的刷新证据：
+
+```
+Refresh keys changed: [spring.cloud.gateway.routes[2].id,
+                       spring.cloud.gateway.routes[2].uri,
+                       spring.cloud.gateway.routes[2].predicates[0],
+                       spring.cloud.gateway.routes[2].filters[0]]
+```
+
+## 10. 动态路由踩过的坑
+
+- **发布的是整份配置，不是增量**：少写一条就等于删掉它。改之前先复制整份，只动要改的那段
+- **YAML 语法错 = 全量路由失效**：刷新失败后一条路由都没了，所有请求 404。先在本地校验缩进
+- **Data ID 拼错不会报错**：只会静默保留本地配置（本地又没路由），表现就是"全部 404"
+- **排查顺序**：先看本地 `application.yml` 有没有残留 routes，再核对 Nacos 的 Data ID / Group / profile
+- **验证方式**：直接请求新路径最直观，不要只看日志有没有刷新记录
+- 生产上一般不是手改 YAML，而是用 `RouteDefinitionRepository` + 数据库/管理台做增删改，原理仍是发 `RefreshRoutesEvent`
+
+## 11. 对照 bite-framework-java
 
 - 网关路由托管在 Nacos 的 `bite-gateway-test.yaml`，改路由不用重新打包
 - `AuthFilter` 是 `GlobalFilter`：校验 JWT、白名单放行、把用户信息写进 header 传给下游
