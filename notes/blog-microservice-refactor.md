@@ -10,12 +10,25 @@
 
 ```
 meng-blog-cloud
-├── meng-blog-common-core   统一返回 / 业务异常 / JWT / 密码工具（不依赖 Web）
-├── meng-blog-common-web    统一返回包装 / 全局异常处理（Servlet 专用）
-├── meng-blog-user-service  18081：登录签发令牌、用户信息、作者信息
-├── meng-blog-blog-service  18082：博客列表 / 详情 / 增删改
-└── meng-blog-gateway       18080：路由 + JWT 鉴权
+├── blog-common                 统一返回 / 业务异常 / JWT / 密码工具 / 全局异常处理
+├── blog-info
+│   ├── blog-info-api           DTO + Feign 接口（别的服务只依赖这个）
+│   └── blog-info-service       18082：博客列表 / 详情 / 增删改
+├── user-info
+│   ├── user-info-api           登录 / 用户信息 DTO
+│   └── user-info-service       18081：登录签发令牌、用户信息、作者信息
+├── gateway-service             18080：路由 + JWT 鉴权
+└── pom.xml
 ```
+
+领域拆成 `-api` + `-service` 的意义：
+
+| 模块 | 放什么 | 谁能引 |
+|---|---|---|
+| `xxx-api` | DTO、Feign 接口 | 任何需要调用该领域的服务 |
+| `xxx-service` | Controller、Service、Mapper、Entity、启动类 | 不对外，只由自己打包运行 |
+
+用户服务调博客服务时，只依赖 `blog-info-api`，看不到 `blog-info-service` 里的表结构、Mapper 和实现。这就是「面向契约编程」在微服务里的落地：对方内部怎么改，只要契约不变，调用方不用动。
 
 三个决策：
 
@@ -41,12 +54,15 @@ GET  /user/getAuthorInfo?blogId=2
 - `/internal/**` 网关**不配置路由**，外部访问是 404；服务之间走服务名直连，不走网关
 - 网关转发前先删掉客户端自带的 `X-User-Id`，再写入令牌里的 userId
 
-## 4. 为什么 common 要拆成两个模块
+## 4. common 模块怎么同时喂饱网关和业务服务
 
-网关是 WebFlux，只要 classpath 上出现 `spring-boot-starter-web` 就会启动失败（Spring MVC 与 WebFlux 冲突）。所以：
+网关是 WebFlux，只要 classpath 上出现 `spring-boot-starter-web` 就会启动失败（Spring MVC 与 WebFlux 冲突）。但统一返回、全局异常处理又确实是 Servlet 才有的东西。
 
-- `common-core`：只有 POJO、工具类，网关和 Servlet 服务都能引
-- `common-web`：`ResponseBodyAdvice`、`@RestControllerAdvice` 这些基于 Servlet 的东西，只有两个业务服务引
+做法：`blog-common` 里把 `spring-boot-starter-web`、`spring-boot-starter-validation`、`jackson-databind` 全部标成 `provided`——
+
+- 编译期能用到 `@RestControllerAdvice`、`ResponseBodyAdvice`，代码写得出来
+- `provided` 不传递，网关依赖 `blog-common` 时不会被带进 MVC
+- 两个业务服务自己声明 `spring-boot-starter-web`，聚合出的 fat jar 里有完整依赖
 
 同理，`JWTUtils` 不加 `@Component`：博客服务根本不需要 JWT，被扫描到反而会因为缺少 `blog.jwt.secret` 启动失败。改成「谁用谁注册 Bean」。
 
@@ -71,6 +87,7 @@ GET  /user/getAuthorInfo?blogId=2
 3. **jar 被占用**：服务还在跑时 `mvn package` 报 `Unable to rename ... .jar`，必须先停进程再打包
 4. **`scanBasePackages`**：启动类在 `com.meng.blog.user`，默认扫不到 `com.meng.blog.common` 下的统一返回/异常处理，必须显式加扫
 5. **MySQL 客户端路径**：`source` 命令带中文路径会 `Failed to open file`，先把 SQL 复制到 ASCII 路径再执行
+6. **拆 api/service 时误删 `pojo/dataobject`**：把 DTO 挪到 `-api` 后顺手删了整个 `pojo` 目录，实体类 `BlogInfo`/`UserInfo` 一起没了，编译才报「找不到符号」。拆模块时按「类」搬，不要按「目录」删
 
 ## 7. 和单体比，多了什么、多了哪些成本
 
