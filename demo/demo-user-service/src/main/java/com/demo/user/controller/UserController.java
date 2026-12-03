@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
@@ -31,6 +32,15 @@ public class UserController {
         result.put("service", "demo-user-service");
         result.put("port", port);
         result.put("welcome", welcome);
+        return result;
+    }
+
+    @GetMapping("/greet")
+    public Map<String, Object> greet(@RequestParam("name") String name) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("service", "demo-user-service");
+        result.put("port", port);
+        result.put("message", "你好，" + name + "，这次请求落到了 " + port);
         return result;
     }
 }

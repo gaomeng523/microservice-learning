@@ -15,6 +15,7 @@ import org.springframework.util.StreamUtils;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -36,6 +37,9 @@ class UserFeignClientTest {
     /** 记录实际收到的请求路径，用来断言 Feign 发出的地址 */
     private final AtomicReference<String> requestPath = new AtomicReference<>();
 
+    /** 记录实际收到的查询串，用来断言 @RequestParam 真的拼进了 URL */
+    private final AtomicReference<String> requestQuery = new AtomicReference<>();
+
     /** Feign 默认解码器不支持 Map，这里用 Jackson 兜一下 */
     private static final Decoder JSON_DECODER = (response, type) -> new ObjectMapper()
             .readValue(StreamUtils.copyToByteArray(response.body().asInputStream()),
@@ -48,6 +52,17 @@ class UserFeignClientTest {
         server.createContext("/user/info", exchange -> {
             requestPath.set(exchange.getRequestURI().getPath());
             byte[] body = "{\"service\":\"demo-user-service\",\"port\":\"8081\",\"welcome\":\"这条配置来自 Nacos\"}"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json;charset=UTF-8");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.createContext("/user/greet", exchange -> {
+            String rawQuery = exchange.getRequestURI().getRawQuery();
+            requestQuery.set(rawQuery);
+            String name = URLDecoder.decode(rawQuery.split("=")[1], StandardCharsets.UTF_8);
+            byte[] body = ("{\"service\":\"demo-user-service\",\"port\":\"8081\",\"message\":\"你好，" + name + "\"}")
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json;charset=UTF-8");
             exchange.sendResponseHeaders(200, body.length);
@@ -73,6 +88,16 @@ class UserFeignClientTest {
                 .containsEntry("service", "demo-user-service")
                 .containsEntry("port", "8081")
                 .containsEntry("welcome", "这条配置来自 Nacos");
+    }
+
+    @Test
+    @DisplayName("@RequestParam 会被拼成 URL 查询参数，并做 URL 编码")
+    void shouldSendRequestParamAsQueryString() {
+        Map<String, Object> result = client().greet("张三");
+
+        // 原始查询串是 URL 编码后的，解码后应该刚好是 name=张三
+        assertThat(URLDecoder.decode(requestQuery.get(), StandardCharsets.UTF_8)).isEqualTo("name=张三");
+        assertThat(result).containsEntry("message", "你好，张三");
     }
 
     @Test

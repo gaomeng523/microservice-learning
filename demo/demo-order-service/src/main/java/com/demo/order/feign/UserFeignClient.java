@@ -2,6 +2,7 @@ package com.demo.order.feign;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Map;
 
@@ -13,4 +14,8 @@ public interface UserFeignClient {
 
     @GetMapping("/user/info")
     Map<String, Object> userInfo();
+
+    /** @RequestParam 会被拼成查询参数：GET /user/greet?name=xxx */
+    @GetMapping("/user/greet")
+    Map<String, Object> greet(@RequestParam("name") String name);
 }

@@ -57,6 +57,7 @@ mvn -pl demo-order-service spring-boot:run
 | 3 | 访问 http://localhost:8082/order/info | `user` 字段里能看到用户服务返回的内容，说明 Feign 按服务名调通了 |
 | 4 | 在 Nacos 改 `demo.welcome` 并发布，再刷新第 2 步 | **不重启**也能看到新值，说明 `@RefreshScope` 生效 |
 | 5 | 再起一个用户服务实例：`$env:SERVER_PORT=8083` 后重新启动 | Nacos 里该服务变成 2 个实例；连续刷新第 3 步，`user.port` 在 8081 / 8083 之间交替，说明负载均衡生效 |
+| 6 | 访问 http://localhost:8082/order/greet?name=张三 | `user.message` 返回「你好，张三，这次请求落到了 8081」，说明参数经 Feign 传到了提供方 |
 
 ## 四、可覆盖的参数
 
@@ -87,10 +88,11 @@ mvn -pl demo-order-service test
 
 也可以直接在 IDEA 里点测试类左侧的绿色箭头运行。
 
-它验证了两件事：
+它验证了三件事：
 
 1. 接口上的 `@GetMapping("/user/info")` 会被 `SpringMvcContract` 解析成真实的请求路径，返回的 JSON 能正确反序列化成 `Map`
-2. 服务端返回 404 时，Feign 抛 `FeignException` 并带上状态码
+2. `@RequestParam` 会被拼成查询串，并且做了 URL 编码（`greet("张三")` 实际发出的是 `?name=%E5%BC%A0%E4%B8%89`）
+3. 服务端返回 404 时，Feign 抛 `FeignException` 并带上状态码
 
 注意：这个测试**不覆盖**负载均衡和服务发现——`Feign.builder()` 直接指定了 `http://127.0.0.1:端口`，没有经过 Nacos。那部分要靠上面的验证清单第 3、5 条。
 

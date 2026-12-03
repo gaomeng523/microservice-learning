@@ -4,6 +4,7 @@ import com.demo.order.feign.UserFeignClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
@@ -31,6 +32,14 @@ public class OrderController {
         result.put("caller", "demo-order-service");
         result.put("callerPort", port);
         result.put("user", userFeignClient.userInfo());
+        return result;
+    }
+
+    @GetMapping("/greet")
+    public Map<String, Object> greet(@RequestParam("name") String name) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("caller", "demo-order-service");
+        result.put("user", userFeignClient.greet(name));
         return result;
     }
 }
