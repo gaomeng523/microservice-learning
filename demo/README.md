@@ -148,3 +148,15 @@ mvn -pl demo-gateway test
 
 注意它只覆盖**全局过滤器本身**，不覆盖 `application.yml` 里的路由断言和 `AddRequestHeader` 这类路由级过滤器——那部分要靠第 7、8 条验证清单。
 
+路由级过滤器另有 `RouteFilterTest`，直接从工厂 `apply` 出过滤器再断言它对请求做了什么改造：
+
+| 用例 | 验证点 |
+|---|---|
+| `shouldAddRequestHeader` | `AddRequestHeader` 给请求加上了 `X-Gateway: demo-gateway` |
+| `shouldStripFirstPathSegment` | `/api/user/info` 经 `StripPrefix=1` 变成 `/user/info` |
+| `shouldKeepQueryStringWhenStrippingPrefix` | 去前缀时查询串 `?name=zhangsan` 原样保留 |
+
+```powershell
+mvn -pl demo-gateway test
+```
+
