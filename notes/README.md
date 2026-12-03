@@ -6,7 +6,7 @@
 | Nacos 注册与配置中心 | [nacos.md](nacos.md) | 已完成 |
 | 负载均衡 | [loadbalancer.md](loadbalancer.md) | 已完成 |
 | OpenFeign 服务间调用 | [openfeign.md](openfeign.md) | 已完成 |
-| Spring Cloud Gateway | `gateway.md` | 待写 |
+| Spring Cloud Gateway | [gateway.md](gateway.md) | 已完成 |
 | Redis 与分布式锁 | `redis.md` | 待写 |
 | 两级缓存（Caffeine + Redis） | `cache.md` | 待写 |
 | RabbitMQ 异步解耦 | `rabbitmq.md` | 待写 |
