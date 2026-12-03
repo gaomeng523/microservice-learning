@@ -17,6 +17,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>demo-gateway</module>
         <module>demo-user-service</module>
         <module>demo-order-service</module>
     </modules>

@@ -1,0 +1,27 @@
+spring:
+  cloud:
+    gateway:
+      # 关掉“按服务名自动路由”，改用下面的显式路由，更容易看清配置
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        # 访问 /user/** 转发到用户服务，路径原样保留
+        - id: demo-user-service
+          uri: lb://demo-user-service
+          predicates:
+            - Path=/user/**
+          filters:
+            - AddRequestHeader=X-Gateway, demo-gateway
+
+        # 访问 /order/** 转发到订单服务
+        - id: demo-order-service
+          uri: lb://demo-order-service
+          predicates:
+            - Path=/order/**
+          filters:
+            - AddRequestHeader=X-Gateway, demo-gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: info
