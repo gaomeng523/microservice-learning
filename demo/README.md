@@ -128,3 +128,23 @@ mvn -pl demo-order-service test
 
 `discovery.locator.enabled` 我设成了 `false`：打开后不写路由也能用 `/{服务名}/**` 访问，但这会掩盖路由配置本身，学习时建议先保留显式路由，理解后再打开对比。
 
+## 八、过滤器的单元测试
+
+`demo-gateway/src/test/java/com/demo/gateway/filter/RequestLogFilterTest.java`，同样不启动 Spring、不连 Nacos，直接调用过滤器的 `filter()`：
+
+```powershell
+mvn -pl demo-gateway test
+```
+
+三个用例：
+
+| 用例 | 验证点 |
+|---|---|
+| `shouldPassRequestToNextFilter` | 调用 `chain.filter` 放行，而不是把请求拦下 |
+| `shouldLogMethodPathAndStatus` | 响应返回后日志里出现 `[gateway] GET /user/info ... 200` |
+| `shouldRunBeforeDefaultFilters` | `getOrder()` 返回 -1，比默认过滤器更早执行 |
+
+日志断言的做法是把 logback 的 `ListAppender` 挂到 `RequestLogFilter` 的 logger 上，测试跑完再摘掉，这样能直接断言“日志有没有打印出来”，不用去看控制台。
+
+注意它只覆盖**全局过滤器本身**，不覆盖 `application.yml` 里的路由断言和 `AddRequestHeader` 这类路由级过滤器——那部分要靠第 7、8 条验证清单。
+
