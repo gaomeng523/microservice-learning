@@ -1,6 +1,7 @@
 package com.meng.blog.user.service;
 
 import com.meng.blog.user.pojo.request.UserInfoParam;
+import com.meng.blog.user.pojo.request.UserRegisterParam;
 import com.meng.blog.user.pojo.response.UserInfoResponse;
 import com.meng.blog.user.pojo.response.UserLoginResponse;
 
@@ -8,6 +9,11 @@ import com.meng.blog.user.pojo.response.UserLoginResponse;
  * 用户业务接口
  */
 public interface UserService {
+
+    /**
+     * 注册：用户名唯一，密码加盐加密后落库
+     */
+    void register(UserRegisterParam user);
 
     /**
      * 登录：校验密码并签发 JWT

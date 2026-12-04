@@ -13,4 +13,6 @@ public class UserInfoResponse {
     private String userName;
 
     private String githubUrl;
+
+    private String email;
 }

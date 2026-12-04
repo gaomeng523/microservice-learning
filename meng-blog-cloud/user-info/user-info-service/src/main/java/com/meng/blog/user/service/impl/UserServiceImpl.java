@@ -11,6 +11,7 @@ import com.meng.blog.common.util.SecurityUtil;
 import com.meng.blog.user.mapper.UserInfoMapper;
 import com.meng.blog.user.pojo.dataobject.UserInfo;
 import com.meng.blog.user.pojo.request.UserInfoParam;
+import com.meng.blog.user.pojo.request.UserRegisterParam;
 import com.meng.blog.user.pojo.response.UserInfoResponse;
 import com.meng.blog.user.pojo.response.UserLoginResponse;
 import com.meng.blog.user.service.UserService;
@@ -36,6 +37,23 @@ public class UserServiceImpl implements UserService {
         this.userInfoMapper = userInfoMapper;
         this.jwtUtils = jwtUtils;
         this.blogInfoClient = blogInfoClient;
+    }
+
+    @Override
+    public void register(UserRegisterParam user) {
+        if (selectUserInfoByName(user.getUserName()) != null) {
+            throw new BlogException("用户名已存在");
+        }
+
+        UserInfo userInfo = new UserInfo();
+        userInfo.setUserName(user.getUserName());
+        // 明文不落库，存「盐值 + MD5(盐值+明文)」
+        userInfo.setPassword(SecurityUtil.encrypt(user.getPassword()));
+        userInfo.setEmail(user.getEmail());
+        userInfo.setDeleteFlag((byte) 0);
+        userInfoMapper.insert(userInfo);
+
+        log.info("用户注册成功, userName: {}, email: {}, userId: {}", user.getUserName(), user.getEmail(), userInfo.getId());
     }
 
     @Override

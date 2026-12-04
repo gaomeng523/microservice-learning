@@ -1,6 +1,7 @@
 package com.meng.blog.user.controller;
 
 import com.meng.blog.user.pojo.request.UserInfoParam;
+import com.meng.blog.user.pojo.request.UserRegisterParam;
 import com.meng.blog.user.pojo.response.UserInfoResponse;
 import com.meng.blog.user.pojo.response.UserLoginResponse;
 import com.meng.blog.user.service.UserService;
@@ -28,6 +29,16 @@ public class UserController {
 
     public UserController(UserService userService) {
         this.userService = userService;
+    }
+
+    /**
+     * 注册（网关白名单，不校验令牌）
+     * POST /user/register
+     */
+    @PostMapping("/register")
+    public void register(@Validated @RequestBody UserRegisterParam user) {
+        log.info("用户注册, userName: {}", user.getUserName());
+        userService.register(user);
     }
 
     /**

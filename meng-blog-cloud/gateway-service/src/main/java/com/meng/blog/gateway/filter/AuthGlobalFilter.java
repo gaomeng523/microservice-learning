@@ -33,7 +33,7 @@ import java.util.Set;
 public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
     /** 不需要令牌的路径 */
-    private static final Set<String> WHITE_LIST = Set.of("/user/login");
+    private static final Set<String> WHITE_LIST = Set.of("/user/login", "/user/register");
 
     /** 令牌无效时的返回体 */
     private static final String UNAUTHORIZED_BODY = "{\"code\":-1,\"errMsg\":\"未登录或令牌已失效\"}";
@@ -59,7 +59,9 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
             return chain.filter(withUserId(exchange, null));
         }
 
-        Claims claims = jwtUtils.parseJWT(request.getHeaders().getFirst(AuthConstants.TOKEN_HEADER));
+        String userToken = request.getHeaders().getFirst(AuthConstants.TOKEN_HEADER);
+
+        Claims claims = jwtUtils.parseJWT(userToken);
         Integer userId = jwtUtils.getUserId(claims);
         if (userId == null) {
             log.info("令牌校验失败, 拦截请求: {}", path);
@@ -80,8 +82,7 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
                     if (userId != null) {
                         headers.set(AuthConstants.USER_ID_HEADER, String.valueOf(userId));
                     }
-                })
-                .build();
+                }).build();
         return exchange.mutate().request(request).build();
     }
 
