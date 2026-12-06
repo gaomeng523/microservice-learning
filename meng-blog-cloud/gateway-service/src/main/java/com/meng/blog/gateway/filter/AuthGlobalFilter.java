@@ -22,7 +22,7 @@ import java.util.Set;
 
 /**
  * 网关统一鉴权：
- * 1. 白名单直接放行（登录接口）
+ * 1. 白名单直接放行（登录、注册、发送验证码接口）
  * 2. 校验 user_token，失败返回 401
  * 3. 校验通过后把 userId 写进 X-User-Id 请求头，下游服务直接取用
  * <p>
@@ -33,7 +33,7 @@ import java.util.Set;
 public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
     /** 不需要令牌的路径 */
-    private static final Set<String> WHITE_LIST = Set.of("/user/login", "/user/register");
+    private static final Set<String> WHITE_LIST = Set.of("/user/login", "/user/register", "/user/sendCode");
 
     /** 令牌无效时的返回体 */
     private static final String UNAUTHORIZED_BODY = "{\"code\":-1,\"errMsg\":\"未登录或令牌已失效\"}";

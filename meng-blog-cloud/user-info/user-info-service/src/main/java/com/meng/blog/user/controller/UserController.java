@@ -5,6 +5,8 @@ import com.meng.blog.user.pojo.request.UserRegisterParam;
 import com.meng.blog.user.pojo.response.UserInfoResponse;
 import com.meng.blog.user.pojo.response.UserLoginResponse;
 import com.meng.blog.user.service.UserService;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -32,13 +35,26 @@ public class UserController {
     }
 
     /**
+     * 发送注册邮箱验证码（网关白名单，不校验令牌）
+     * POST /user/sendCode?email=test@example.com
+     */
+    @PostMapping("/sendCode")
+    public Boolean sendRegisterCode(
+            @NotBlank(message = "邮箱不能为空")
+            @Email(message = "邮箱格式不正确")
+            @RequestParam(value = "email", required = false) String email) {
+        log.info("发送注册验证码, email: {}", email);
+        return userService.sendRegisterCode(email);
+    }
+
+    /**
      * 注册（网关白名单，不校验令牌）
      * POST /user/register
      */
     @PostMapping("/register")
-    public void register(@Validated @RequestBody UserRegisterParam user) {
-        log.info("用户注册, userName: {}", user.getUserName());
-        userService.register(user);
+    public Integer register(@Validated @RequestBody UserRegisterParam user) {
+        log.info("用户注册, userName: {}, email: {}", user.getUserName(), user.getEmail());
+        return userService.register(user);
     }
 
     /**

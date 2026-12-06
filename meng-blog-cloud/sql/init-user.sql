@@ -19,7 +19,8 @@ CREATE TABLE user_info
     `create_time` DATETIME              DEFAULT now(),
     `update_time` DATETIME              DEFAULT now() ON UPDATE now(),
     PRIMARY KEY (id),
-    UNIQUE INDEX user_name_UNIQUE (user_name ASC)
+    UNIQUE INDEX user_name_UNIQUE (user_name ASC),
+    UNIQUE INDEX email_UNIQUE (email ASC)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4 COMMENT = '用户表';
 

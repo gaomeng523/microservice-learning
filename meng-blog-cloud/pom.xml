@@ -32,6 +32,8 @@
         <mybatis-plus.version>3.5.5</mybatis-plus.version>
         <jjwt.version>0.12.5</jjwt.version>
         <mysql.version>8.0.33</mysql.version>
+        <fastjson2.version>2.0.52</fastjson2.version>
+        <redisson.version>3.35.0</redisson.version>
     </properties>
 
     <dependencyManagement>
@@ -49,6 +51,17 @@
                 <version>${spring-cloud-alibaba.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.alibaba.fastjson2</groupId>
+                <artifactId>fastjson2</artifactId>
+                <version>${fastjson2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson</artifactId>
+                <version>${redisson.version}</version>
             </dependency>
 
             <!-- 内部模块：api 模块是服务之间的契约包，其他服务只依赖它 -->

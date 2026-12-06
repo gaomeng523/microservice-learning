@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
 
@@ -44,13 +45,22 @@ public class ExceptionAdvice {
     }
 
     /**
-     * 兜底异常
+     * 静态资源或接口路径不存在：返回 404，避免被兜底异常打成 ERROR
+     */
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Result<Void> handleNotFound(NoResourceFoundException e) {
+        log.warn("资源不存在: {}", e.getResourcePath());
+        return Result.fail("请求的资源不存在");
+    }
+
+    /**
+     * 兜底异常：详细堆栈只记服务端日志，绝不向前端暴露底层 SQL 或类名细节
      */
     @ExceptionHandler(Exception.class)
     public Result<Void> handleException(Exception e) {
-        log.error("发生异常", e);
-        String message = e.getMessage();
-        return Result.fail(message == null ? "服务器内部错误: " + e.getClass().getSimpleName() : message);
+        log.error("发生未预期异常", e);
+        return Result.fail("服务器内部错误，请稍后重试");
     }
 
     private String extractMessage(Exception e) {

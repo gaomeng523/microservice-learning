@@ -41,6 +41,27 @@
             <scope>provided</scope>
         </dependency>
 
+        <!--
+            Redis 工具类用 optional：编译期可用，但不传给依赖方。
+            网关不需要 Redis，也不能被带进 spring-data-redis 的自动配置；
+            哪个服务要用缓存，自己引 spring-boot-starter-data-redis。
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>com.alibaba.fastjson2</groupId>
+            <artifactId>fastjson2</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>

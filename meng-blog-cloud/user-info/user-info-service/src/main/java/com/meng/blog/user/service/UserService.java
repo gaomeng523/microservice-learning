@@ -11,9 +11,14 @@ import com.meng.blog.user.pojo.response.UserLoginResponse;
 public interface UserService {
 
     /**
-     * 注册：用户名唯一，密码加盐加密后落库
+     * 发送注册邮箱验证码（60秒防刷冷却，验证码5分钟有效）
      */
-    void register(UserRegisterParam user);
+    Boolean sendRegisterCode(String email);
+
+    /**
+     * 注册：校验验证码、用户名与邮箱唯一性，密码加盐加密后落库，返回新用户 id
+     */
+    Integer register(UserRegisterParam user);
 
     /**
      * 登录：校验密码并签发 JWT

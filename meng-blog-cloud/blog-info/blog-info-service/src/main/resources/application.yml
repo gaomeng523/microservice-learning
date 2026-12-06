@@ -8,6 +8,12 @@ spring:
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: GMT+8
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DB:0}
+      timeout: 3s
 
 mybatis-plus:
   configuration:
@@ -17,3 +23,8 @@ mybatis-plus:
 logging:
   level:
     com.meng.blog: debug
+
+blog:
+  cache:
+    # 缓存总开关：设为 false 时 RedisUtil 不会注册，自动降级为直查 MySQL
+    enabled: true
