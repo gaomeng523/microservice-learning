@@ -9,7 +9,7 @@
 | Spring Cloud Gateway | [gateway.md](gateway.md) | 已完成 |
 | Redis 与分布式锁 | [redis.md](redis.md) | 已完成 |
 | 两级缓存（Caffeine + Redis） | `cache.md` | 待写 |
-| RabbitMQ 异步解耦 | `rabbitmq.md` | 待写 |
+| RabbitMQ 异步解耦 | [rabbitmq.md](rabbitmq.md) | 已完成 |
 
 写笔记时的结构建议：
 
