@@ -1,0 +1,13 @@
+version: "3.8"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: meng-blog-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"     # AMQP 客户端连接端口
+      - "15672:15672"   # Web 管理控制台（http://127.0.0.1:15672，默认账号密码 guest / guest）
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest

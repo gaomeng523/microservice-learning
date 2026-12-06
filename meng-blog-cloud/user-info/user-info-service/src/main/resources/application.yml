@@ -14,6 +14,17 @@ spring:
       port: ${REDIS_PORT:6379}
       database: ${REDIS_DB:0}
       timeout: 3s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        # 消费者防丢：关闭自动确认，必须等数据库更新完才手动 basicAck
+        acknowledge-mode: manual
+        prefetch: 10
+        auto-startup: ${BLOG_MQ_ENABLED:false}
 
 mybatis-plus:
   configuration:
@@ -23,3 +34,8 @@ mybatis-plus:
 logging:
   level:
     com.meng.blog: debug
+
+blog:
+  mq:
+    # MQ 异步消息开关：本机启动 RabbitMQ 后设为 true（或环境变量 BLOG_MQ_ENABLED=true）即可开启跨服务计数同步
+    enabled: ${BLOG_MQ_ENABLED:false}

@@ -2,6 +2,7 @@ package com.meng.blog.blog.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.meng.blog.blog.mapper.BlogInfoMapper;
+import com.meng.blog.blog.mq.BlogCountProducer;
 import com.meng.blog.blog.pojo.dataobject.BlogInfo;
 import com.meng.blog.blog.pojo.request.AddBlogInfoParam;
 import com.meng.blog.blog.pojo.request.UpBlogParam;
@@ -9,12 +10,14 @@ import com.meng.blog.blog.pojo.response.BlogInfoResponse;
 import com.meng.blog.blog.service.BlogService;
 import com.meng.blog.common.exception.BlogException;
 import com.meng.blog.common.util.RedisUtil;
+import com.meng.blog.common.util.TransactionUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.List;
@@ -52,13 +55,17 @@ public class BlogServiceImpl implements BlogService {
     /** 当 blog.cache.enabled=false 时，RedisUtil / RedissonClient 不会注册，此处为 null，自动降级为直查数据库 */
     private final RedisUtil redisUtil;
     private final RedissonClient redissonClient;
+    /** 当 blog.mq.enabled=false 时为 null，不启用 MQ 异步通知 */
+    private final BlogCountProducer blogCountProducer;
 
     public BlogServiceImpl(BlogInfoMapper blogInfoMapper,
                            ObjectProvider<RedisUtil> redisUtilProvider,
-                           ObjectProvider<RedissonClient> redissonClientProvider) {
+                           ObjectProvider<RedissonClient> redissonClientProvider,
+                           ObjectProvider<BlogCountProducer> blogCountProducerProvider) {
         this.blogInfoMapper = blogInfoMapper;
         this.redisUtil = redisUtilProvider.getIfAvailable();
         this.redissonClient = redissonClientProvider.getIfAvailable();
+        this.blogCountProducer = blogCountProducerProvider.getIfAvailable();
         if (this.redisUtil == null) {
             log.info("博客详情缓存未启用（RedisUtil 未注册），已降级为直连数据库查询");
         }
@@ -124,6 +131,7 @@ public class BlogServiceImpl implements BlogService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean addBlog(AddBlogInfoParam param, Integer loginUserId) {
         checkLogin(loginUserId);
 
@@ -132,10 +140,17 @@ public class BlogServiceImpl implements BlogService {
         // 作者以网关传下来的用户为准，避免客户端伪造 userId
         blogInfo.setUserId(loginUserId);
         blogInfo.setDeleteFlag(0);
-        return blogInfoMapper.insert(blogInfo) == 1;
+        boolean inserted = blogInfoMapper.insert(blogInfo) == 1;
+        if (inserted) {
+            // 事务真正 commit 后再发 MQ 累加用户发博数，防止事务回滚却发出“幽灵消息”
+            Integer blogId = blogInfo.getId();
+            TransactionUtil.afterCommit(() -> notifyBlogCountChange(blogId, loginUserId, 1));
+        }
+        return inserted;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean update(UpBlogParam param, Integer loginUserId) {
         checkLogin(loginUserId);
         checkAuthor(param.getId(), loginUserId);
@@ -145,14 +160,15 @@ public class BlogServiceImpl implements BlogService {
         blogInfo.setTitle(param.getTitle());
         blogInfo.setContent(param.getContent());
         boolean updated = blogInfoMapper.updateById(blogInfo) >= 1;
-        if (updated && redisUtil != null) {
-            // 先改库再删缓存：下次查询自然回填最新数据
-            redisUtil.delete(DETAIL_KEY_PREFIX + param.getId());
+        if (updated) {
+            // 事务真正 commit 后再删缓存（带重试），避免未提交期间被并发读回填旧数据
+            TransactionUtil.afterCommit(() -> evictDetailCacheWithRetry(param.getId()));
         }
         return updated;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean delete(Integer blogId, Integer loginUserId) {
         checkLogin(loginUserId);
         checkAuthor(blogId, loginUserId);
@@ -162,8 +178,11 @@ public class BlogServiceImpl implements BlogService {
         blogInfo.setId(blogId);
         blogInfo.setDeleteFlag(1);
         boolean deleted = blogInfoMapper.updateById(blogInfo) >= 1;
-        if (deleted && redisUtil != null) {
-            redisUtil.delete(DETAIL_KEY_PREFIX + blogId);
+        if (deleted) {
+            TransactionUtil.afterCommit(() -> {
+                evictDetailCacheWithRetry(blogId);
+                notifyBlogCountChange(blogId, loginUserId, -1);
+            });
         }
         return deleted;
     }
@@ -237,6 +256,31 @@ public class BlogServiceImpl implements BlogService {
         Duration ttl = DETAIL_TTL.plusSeconds(ThreadLocalRandom.current().nextLong(0, 300));
         redisUtil.set(key, response, ttl);
         return response;
+    }
+
+    /**
+     * 删缓存带一次立即重试：应对偶发网络抖动，且不让缓存异常污染已提交的业务响应
+     */
+    private void evictDetailCacheWithRetry(Integer blogId) {
+        if (redisUtil == null) {
+            return;
+        }
+        String key = DETAIL_KEY_PREFIX + blogId;
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                redisUtil.delete(key);
+                return;
+            } catch (Exception e) {
+                log.warn("删除博客详情缓存失败（第 {} 次尝试）, key: {}", attempt, key, e);
+            }
+        }
+        log.error("【缓存一致性告警】重试后仍未能删除缓存，将由 TTL 兜底过期, key: {}", key);
+    }
+
+    private void notifyBlogCountChange(Integer blogId, Integer userId, int delta) {
+        if (blogCountProducer != null) {
+            blogCountProducer.sendCountChange(blogId, userId, delta);
+        }
     }
 
     private BlogInfoResponse toResponse(BlogInfo blogInfo) {

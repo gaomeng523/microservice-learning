@@ -15,6 +15,7 @@ CREATE TABLE user_info
     `password`    VARCHAR(128) NOT NULL,
     `github_url`  VARCHAR(128) NULL,
     `email`       VARCHAR(128) NULL,
+    `blog_count`  INT          NOT NULL DEFAULT 0,
     `delete_flag` TINYINT(4)   NULL DEFAULT 0,
     `create_time` DATETIME              DEFAULT now(),
     `update_time` DATETIME              DEFAULT now() ON UPDATE now(),
@@ -24,6 +25,6 @@ CREATE TABLE user_info
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4 COMMENT = '用户表';
 
-INSERT INTO user_info (user_name, password, github_url, email)
-VALUES ('zhangsan', 'a9e0080199ce4bdc9ce892212ba25a62dbd31bc95e8688f18d3f8f62b8f1386a', 'https://gitee.com/meng', 'zhangsan@example.com'),
-       ('lisi', '1b144eb7ac7a4a21bf8e3fa167f3b91df7eb86f5f2cb22f885266c15c83e8f77', 'https://gitee.com/meng', 'lisi@example.com');
+INSERT INTO user_info (user_name, password, github_url, email, blog_count)
+VALUES ('zhangsan', 'a9e0080199ce4bdc9ce892212ba25a62dbd31bc95e8688f18d3f8f62b8f1386a', 'https://gitee.com/meng', 'zhangsan@example.com', 1),
+       ('lisi', '1b144eb7ac7a4a21bf8e3fa167f3b91df7eb86f5f2cb22f885266c15c83e8f77', 'https://gitee.com/meng', 'lisi@example.com', 1);

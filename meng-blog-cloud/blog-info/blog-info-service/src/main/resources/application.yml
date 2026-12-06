@@ -14,6 +14,19 @@ spring:
       port: ${REDIS_PORT:6379}
       database: ${REDIS_DB:0}
       timeout: 3s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    # 生产者防丢：开启 Broker 确认回调（Confirm）与路由失败退回回调（Return）
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        auto-startup: ${BLOG_MQ_ENABLED:false}
 
 mybatis-plus:
   configuration:
@@ -28,3 +41,6 @@ blog:
   cache:
     # 缓存总开关：设为 false 时 RedisUtil 不会注册，自动降级为直查 MySQL
     enabled: true
+  mq:
+    # MQ 异步消息开关：本机启动 RabbitMQ 后设为 true（或环境变量 BLOG_MQ_ENABLED=true）即可开启跨服务计数同步
+    enabled: ${BLOG_MQ_ENABLED:false}

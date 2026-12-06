@@ -9,6 +9,7 @@ import com.meng.blog.common.pojo.response.ResultCodeEnum;
 import com.meng.blog.common.util.JWTUtils;
 import com.meng.blog.common.util.RedisUtil;
 import com.meng.blog.common.util.SecurityUtil;
+import com.meng.blog.common.util.TransactionUtil;
 import com.meng.blog.user.mapper.UserInfoMapper;
 import com.meng.blog.user.pojo.dataobject.UserInfo;
 import com.meng.blog.user.pojo.request.UserInfoParam;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -82,6 +84,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Integer register(UserRegisterParam user) {
         String userName = user.getUserName().trim();
         String email = user.getEmail().trim().toLowerCase();
@@ -109,6 +112,7 @@ public class UserServiceImpl implements UserService {
         userInfo.setUserName(userName);
         userInfo.setPassword(SecurityUtil.encrypt(user.getPassword()));
         userInfo.setEmail(email);
+        userInfo.setBlogCount(0);
         userInfo.setDeleteFlag((byte) 0);
         try {
             userInfoMapper.insert(userInfo);
@@ -117,9 +121,15 @@ public class UserServiceImpl implements UserService {
             throw new BlogException("用户名或邮箱已被占用");
         }
 
-        // 4. 注册成功后立即销毁验证码（一次性消费），避免用户因重名重试时提前失效
-        redisUtil.delete(codeKey);
-        redisUtil.delete(REGISTER_LIMIT_PREFIX + email);
+        // 4. 严格等数据库事务 commit 成功后再清理验证码，且捕获 Redis 异常避免因清理失败误报注册失败
+        TransactionUtil.afterCommit(() -> {
+            try {
+                redisUtil.delete(codeKey);
+                redisUtil.delete(REGISTER_LIMIT_PREFIX + email);
+            } catch (Exception e) {
+                log.warn("注册成功后清理验证码缓存失败（等待5分钟TTL自然过期即可）, email: {}", email, e);
+            }
+        });
 
         log.info("用户注册成功, userName: {}, email: {}, userId: {}", userName, email, userInfo.getId());
         return userInfo.getId();

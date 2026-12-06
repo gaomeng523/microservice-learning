@@ -15,4 +15,7 @@ public class UserInfoResponse {
     private String githubUrl;
 
     private String email;
+
+    /** 用户累计有效博客数量 */
+    private Integer blogCount;
 }

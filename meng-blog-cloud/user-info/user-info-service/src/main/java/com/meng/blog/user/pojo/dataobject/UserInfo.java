@@ -26,6 +26,9 @@ public class UserInfo {
 
     private String email;
 
+    /** 发博总数（由博客服务通过 RabbitMQ 异步维护最终一致性） */
+    private Integer blogCount;
+
     /** 逻辑删除标记：0 未删除，1 已删除 */
     private Byte deleteFlag;
 
