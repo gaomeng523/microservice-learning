@@ -11,6 +11,7 @@
 | 两级缓存（Caffeine + Redis） | `cache.md` | 待写 |
 | RabbitMQ 异步解耦 | [rabbitmq.md](rabbitmq.md) | 已完成 |
 | Spring 全局增强与条件装配 | [spring-common.md](spring-common.md) | 已完成 |
+| DTO 契约、MyBatis-Plus 与详情缓存链路精读 | [blog-detail-and-dto.md](blog-detail-and-dto.md) | 已完成 |
 
 写笔记时的结构建议：
 
